@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoRutas GraphGPS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ SIDEBAR ═══════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="material-symbols-rounded logo-icon">route</span>
+    <div>
+      <h1 class="app-title">GeoRutas</h1>
+      <p class="app-sub">GraphGPS · Zacatecas</p>
+    </div>
+    <button class="icon-btn sidebar-close" id="sidebarClose" aria-label="Cerrar panel">
+      <span class="material-symbols-rounded">close</span>
+    </button>
+  </div>
+
+  <!-- Nodos -------------------------------------------------------- -->
+  <section class="panel">
+    <p class="panel-label">
+      <span class="material-symbols-rounded">location_on</span>Selección de nodos
+    </p>
+    <div class="field-row">
+      <label class="field-label">Origen</label>
+      <select id="selOrigin" class="select-node"></select>
+    </div>
+    <div class="field-row">
+      <label class="field-label">Destino</label>
+      <select id="selDestination" class="select-node"></select>
+    </div>
+    <p class="hint">O haz clic en el mapa para elegir nodos.</p>
+  </section>
+
+  <!-- Algoritmos --------------------------------------------------- -->
+  <section class="panel">
+    <p class="panel-label">
+      <span class="material-symbols-rounded">hub</span>Algoritmo
+    </p>
+    <div class="chip-group" id="algoChips">
+      <button class="chip active" data-algo="dijkstra">Dijkstra</button>
+      <button class="chip" data-algo="prim">Prim</button>
+      <button class="chip" data-algo="kruskal">Kruskal</button>
+    </div>
+    <button class="btn-run" id="btnRun">
+      <span class="material-symbols-rounded">play_arrow</span>Ejecutar
+    </button>
+  </section>
+
+  <!-- Resultado ---------------------------------------------------- -->
+  <section class="panel" id="resultPanel" style="display:none">
+    <p class="panel-label">
+      <span class="material-symbols-rounded">analytics</span>Resultado
+    </p>
+    <div class="result-grid">
+      <div class="stat-card">
+        <span class="stat-val" id="resCost">—</span>
+        <span class="stat-lbl">km totales</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="resNodes">—</span>
+        <span class="stat-lbl">nodos visitados</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="resTime">—</span>
+        <span class="stat-lbl">ms ejecución</span>
+      </div>
+    </div>
+    <div id="resPath" class="path-chips"></div>
+    <button class="btn-secondary" id="btnExport">
+      <span class="material-symbols-rounded">download</span>Exportar JSON
+    </button>
+  </section>
+
+  <!-- Importar grafo ----------------------------------------------- -->
+  <section class="panel">
+    <p class="panel-label">
+      <span class="material-symbols-rounded">upload_file</span>Importar grafo
+    </p>
+    <label class="upload-zone" id="uploadZone">
+      <span class="material-symbols-rounded">add_circle</span>
+      <span>Selecciona un JSON</span>
+      <input type="file" id="fileInput" accept=".json" hidden />
+    </label>
+  </section>
+
+  <!-- Historial ---------------------------------------------------- -->
+  <section class="panel">
+    <p class="panel-label">
+      <span class="material-symbols-rounded">history</span>Historial
+    </p>
+    <div id="historyList" class="history-list"></div>
+  </section>
+</aside>
+
+<!-- ═══════════════════════════════════════ MAP ═══════════════════ -->
+<main class="map-wrapper">
+  <div id="map"></div>
+
+  <!-- Topbar móvil -->
+  <div class="topbar">
+    <button class="icon-btn" id="menuBtn" aria-label="Menú">
+      <span class="material-symbols-rounded">menu</span>
+    </button>
+    <span class="topbar-title">GeoRutas GraphGPS</span>
+    <button class="icon-btn" id="btnRefresh" aria-label="Resetear vista">
+      <span class="material-symbols-rounded">refresh</span>
+    </button>
+  </div>
+
+  <!-- Badge modo selección -->
+  <div class="selection-badge" id="selectionBadge" style="display:none">
+    <span class="material-symbols-rounded">my_location</span>
+    <span id="badgeText">Selecciona origen</span>
+  </div>
+
+  <!-- Alerta -->
+  <div class="alert-toast" id="alertToast" role="alert" aria-live="polite"></div>
+</main>
+
+<!-- Bottom nav móvil -->
+<nav class="bottom-nav">
+  <button class="bnav-btn" id="bnavMap">
+    <span class="material-symbols-rounded">map</span><span>Mapa</span>
+  </button>
+  <button class="bnav-btn" id="bnavRun" onclick="document.getElementById('btnRun').click()">
+    <span class="material-symbols-rounded">play_circle</span><span>Ejecutar</span>
+  </button>
+  <button class="bnav-btn" id="bnavPanel">
+    <span class="material-symbols-rounded">tune</span><span>Panel</span>
+  </button>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/map.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
